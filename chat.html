@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Chat - SkillSwap</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background:linear-gradient(to right,#0f172a,#0b132b);
+  color:white;
+}
+
+.chat-container{
+  max-width:1000px;
+  margin:40px auto;
+  background:#0f1c2e;
+  border-radius:16px;
+  display:flex;
+  height:80vh;
+  overflow:hidden;
+  box-shadow:0 0 30px rgba(0,0,0,0.6);
+}
+
+.sidebar{
+  width:30%;
+  background:#111f34;
+  border-right:1px solid rgba(255,255,255,0.05);
+  overflow-y:auto;
+}
+
+.sidebar h3{
+  padding:20px;
+  margin:0;
+}
+
+.chat-item{
+  padding:15px 20px;
+  cursor:pointer;
+  border-bottom:1px solid rgba(255,255,255,0.05);
+  transition:0.2s;
+}
+
+.chat-item:hover{
+  background:#1b2a45;
+}
+
+.chat-item strong{
+  display:block;
+}
+
+.chat-main{
+  width:70%;
+  display:flex;
+  flex-direction:column;
+}
+
+.chat-header{
+  padding:20px;
+  border-bottom:1px solid rgba(255,255,255,0.05);
+  font-weight:bold;
+}
+
+.messages{
+  flex:1;
+  padding:20px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+}
+
+.message{
+  margin-bottom:12px;
+  padding:10px 14px;
+  border-radius:10px;
+  max-width:60%;
+}
+
+.sent{
+  background:#6366f1;
+  align-self:flex-end;
+}
+
+.received{
+  background:#1e293b;
+  align-self:flex-start;
+}
+
+.input-area{
+  display:flex;
+  padding:15px;
+  border-top:1px solid rgba(255,255,255,0.05);
+}
+
+.input-area input{
+  flex:1;
+  padding:10px;
+  border-radius:20px;
+  border:none;
+  outline:none;
+}
+
+.input-area button{
+  margin-left:10px;
+  padding:10px 20px;
+  border:none;
+  border-radius:20px;
+  background:#6366f1;
+  color:white;
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="chat-container">
+
+  <div class="sidebar">
+    <h3>Your Chats</h3>
+    <div id="chatList"></div>
+  </div>
+
+  <div class="chat-main">
+    <div class="chat-header" id="chatHeader">
+      Select a conversation
+    </div>
+
+    <div class="messages" id="messages"></div>
+
+    <div class="input-area">
+      <input type="text" id="messageInput" placeholder="Type a message...">
+      <button onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth,onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { 
+  getFirestore,
+  collection,
+  query,
+  where,
+  getDocs,
+  addDoc,
+  orderBy,
+  onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyCz52XxqRB2IKCxwqm5duKJsQ2uEMs8ans",
+ authDomain: "skillswapp-35e86.firebaseapp.com",
+ projectId: "skillswapp-35e86"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+let activeChatId = null;
+let unsubscribe = null;
+
+onAuthStateChanged(auth,(user)=>{
+  if(!user){
+    window.location.href="login.html";
+  }else{
+    currentUser=user;
+    loadChats();
+  }
+});
+
+async function loadChats() {
+
+  const chatList = document.getElementById("chatList");
+  chatList.innerHTML = "";
+
+  const q = query(
+    collection(db, "chats"),
+    where("users", "array-contains", currentUser.uid)
+  );
+
+  const snapshot = await getDocs(q);
+
+  if(snapshot.empty){
+    chatList.innerHTML = "<p style='padding:15px;color:#94a3b8;'>No chats yet.</p>";
+    return;
+  }
+
+  snapshot.forEach(docSnap => {
+
+    const data = docSnap.data();
+    const otherUserId = data.users.find(uid => uid !== currentUser.uid);
+
+    let otherUserName = "User";
+
+    if(data.userNames && data.userNames[otherUserId]){
+        otherUserName = data.userNames[otherUserId];
+    }
+
+    const div = document.createElement("div");
+    div.className = "chat-item";
+    div.innerHTML = `
+        <strong>${otherUserName}</strong>
+        <div style="font-size:12px;color:#94a3b8;">Tap to open conversation</div>
+    `;
+
+    div.onclick = () => openChat(docSnap.id, otherUserName);
+    chatList.appendChild(div);
+  });
+}
+
+
+function openChat(chatId,otherName){
+
+  activeChatId = chatId;
+
+  document.getElementById("chatHeader").innerText =
+    "Chat with " + otherName;
+
+  const q = query(
+    collection(db,"chats",chatId,"messages"),
+    orderBy("createdAt")
+  );
+
+  if(unsubscribe) unsubscribe();
+
+  unsubscribe = onSnapshot(q,(snapshot)=>{
+
+    const messagesDiv = document.getElementById("messages");
+    messagesDiv.innerHTML = "";
+
+    snapshot.forEach(docSnap=>{
+
+      const msg = docSnap.data();
+
+      const div = document.createElement("div");
+
+      div.className =
+        msg.senderId === currentUser.uid
+          ? "message sent"
+          : "message received";
+
+      div.innerText = msg.text;
+
+      messagesDiv.appendChild(div);
+    });
+
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  });
+}
+
+window.sendMessage = async function(){
+
+  if(!activeChatId) return;
+
+  const input = document.getElementById("messageInput");
+  const text = input.value.trim();
+  if(!text) return;
+
+  await addDoc(
+    collection(db,"chats",activeChatId,"messages"),
+    {
+      text: text,
+      senderId: currentUser.uid,
+      createdAt: new Date()
+    }
+  );
+
+  input.value = "";
+};
+
+</script>
+
+</body>
+</html>

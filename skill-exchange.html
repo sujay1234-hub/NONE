@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Skill Exchange - SkillSwap</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+    font-family:'Inter',sans-serif;
+    background:linear-gradient(135deg,#0f172a,#0b1220);
+    color:white;
+    min-height:100vh;
+    padding:60px 20px;
+}
+
+.container{
+    max-width:1100px;
+    margin:auto;
+}
+
+.title{
+    font-size:28px;
+    margin-bottom:30px;
+    font-weight:600;
+}
+
+.form-card{
+    background:rgba(255,255,255,0.05);
+    backdrop-filter:blur(20px);
+    padding:30px;
+    border-radius:20px;
+    margin-bottom:60px;
+    box-shadow:0 10px 40px rgba(0,0,0,0.4);
+}
+
+input,textarea,select{
+    width:100%;
+    padding:14px;
+    border-radius:12px;
+    border:none;
+    margin-bottom:18px;
+    font-size:14px;
+    background:rgba(255,255,255,0.08);
+    color:white;
+}
+
+input::placeholder,textarea::placeholder{
+    color:#cbd5e1;
+}
+
+textarea{
+    min-height:90px;
+    resize:none;
+}
+
+button{
+    padding:14px 30px;
+    border:none;
+    border-radius:30px;
+    background:linear-gradient(to right,#6366f1,#06b6d4);
+    color:white;
+    font-weight:600;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+button:hover{
+    transform:translateY(-4px);
+    box-shadow:0 10px 30px rgba(99,102,241,0.4);
+}
+
+.section-title{
+    font-size:24px;
+    margin-bottom:30px;
+    font-weight:600;
+}
+
+.exchange-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+    gap:30px;
+}
+
+.exchange-card{
+    background:rgba(255,255,255,0.05);
+    padding:25px;
+    border-radius:18px;
+    backdrop-filter:blur(20px);
+    transition:0.3s;
+    box-shadow:0 8px 30px rgba(0,0,0,0.4);
+}
+
+.exchange-card:hover{
+    transform:translateY(-6px);
+    box-shadow:0 15px 40px rgba(99,102,241,0.25);
+}
+
+.exchange-card h3{
+    font-size:18px;
+    margin-bottom:10px;
+}
+
+.badge{
+    display:inline-block;
+    padding:6px 12px;
+    border-radius:20px;
+    font-size:12px;
+    background:linear-gradient(to right,#6366f1,#06b6d4);
+    margin-bottom:12px;
+}
+
+.exchange-card p{
+    font-size:14px;
+    margin-bottom:8px;
+    color:#e2e8f0;
+}
+/* TOAST */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  background: linear-gradient(135deg, #6366f1, #06b6d4);
+  color: white;
+  padding: 16px 22px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  box-shadow: 0 0 25px rgba(6,182,212,0.6);
+  transform: translateY(100px);
+  opacity: 0;
+  transition: all 0.4s ease;
+  z-index: 9999;
+}
+
+.toast.show {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.toast-icon {
+  background: rgba(255,255,255,0.2);
+  padding: 6px 10px;
+  border-radius: 50%;
+  font-size: 14px;
+}
+
+.hidden {
+  display: none;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;">
+  <h2 class="title">Post a Skill Exchange</h2>
+  <div id="xpDisplay" style="font-weight:600;">
+    ⭐ XP: 0
+  </div>
+</div>
+
+
+
+<div class="form-card">
+
+<input id="teachSkill" placeholder="Skill You Teach (e.g. Java)">
+<input id="learnSkill" placeholder="Skill You Want to Learn (e.g. C++)">
+
+<select id="level">
+    <option value="Beginner">Beginner</option>
+    <option value="Intermediate">Intermediate</option>
+    <option value="Expert">Expert</option>
+</select>
+
+<textarea id="description" placeholder="Describe your exchange offer"></textarea>
+
+<button onclick="postExchange()">Post Exchange</button>
+
+</div>
+
+<h2 class="section-title">Available Exchanges</h2>
+
+<div id="exchangeList" class="exchange-grid"></div>
+<h2 class="section-title" style="margin-top:60px;">Trade Requests</h2>
+<div id="tradeRequests"></div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } 
+from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { 
+  getFirestore, 
+  collection, 
+  addDoc, 
+  query, 
+  orderBy, 
+  onSnapshot, 
+  doc,
+  where
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+
+
+
+const firebaseConfig = {
+ apiKey: "AIzaSyCz52XxqRB2IKCxwqm5duKJsQ2uEMs8ans",
+ authDomain: "skillswapp-35e86.firebaseapp.com",
+  projectId: "skillswapp-35e86",
+  storageBucket: "skillswapp-35e86.appspot.com",
+  messagingSenderId: "668466292157",
+  appId: "1:668466292157:web:9be85414fc752b67779ed4"
+};
+function showToast(message) {
+  const toast = document.getElementById("toast");
+  const toastMessage = document.getElementById("toastMessage");
+
+  toastMessage.innerText = message;
+
+  toast.classList.remove("hidden");
+  setTimeout(() => toast.classList.add("show"), 50);
+
+  setTimeout(() => {
+    toast.classList.remove("show");
+    setTimeout(() => toast.classList.add("hidden"), 400);
+  }, 3000);
+}
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser;
+
+onAuthStateChanged(auth,(user)=>{
+    if(!user){
+        window.location.href="login.html";
+    }else{
+        currentUser = user;
+
+        // ⭐ XP + Level Real-time Listener
+        const userRef = doc(db, "users", user.uid);
+
+        onSnapshot(userRef, (docSnap) => {
+            if(docSnap.exists()){
+                const userData = docSnap.data();
+                const xp = userData.xp || 0;
+
+                let level = "Beginner 🟢";
+
+                if (xp > 50 && xp <= 150) {
+                    level = "Skilled 🔵";
+                }
+                else if (xp > 150) {
+                    level = "Expert 🟣";
+                }
+
+                document.getElementById("xpDisplay").innerText =
+                    "⭐ XP: " + xp + " | " + level;
+            }
+        });
+
+        loadExchangesRealtime();
+        loadMyTradeRequests();
+
+    }
+});
+
+
+window.postExchange = async function(){
+
+    const teachSkill = document.getElementById("teachSkill").value.trim();
+    const learnSkill = document.getElementById("learnSkill").value.trim();
+    const level = document.getElementById("level").value;
+    const description = document.getElementById("description").value.trim();
+
+    if(!teachSkill || !learnSkill){
+        alert("Please fill all fields");
+        return;
+    }
+
+    await addDoc(collection(db,"skillExchanges"),{
+        
+        userId: currentUser.uid,
+        userName: currentUser.displayName || "User",
+        teachSkill,
+        learnSkill,
+        level,
+        description,
+        createdAt: new Date()
+        
+    })
+
+
+    document.getElementById("teachSkill").value="";
+    document.getElementById("learnSkill").value="";
+    document.getElementById("description").value="";
+};
+
+window.requestTrade = async function(exchangeId, ownerId){
+
+    if(ownerId === currentUser.uid){
+        showToast("You cannot request your own exchange ❌");
+        return;
+    }
+
+    try {
+
+        await addDoc(collection(db,"tradeRequests"),{
+            exchangeId: exchangeId,
+            ownerId: ownerId,
+            requesterId: currentUser.uid,
+            requesterName: currentUser.displayName || "User",
+            status: "pending",
+            createdAt: new Date()
+        });
+
+        showToast("Trade request sent successfully 🚀");
+
+    } catch(error){
+        console.error(error);
+        showToast("Something went wrong ❌");
+    }
+
+};
+
+
+function loadExchangesRealtime(){
+
+    const q = query(collection(db,"skillExchanges"), orderBy("createdAt","desc"));
+
+    onSnapshot(q,(snapshot)=>{
+
+        const list = document.getElementById("exchangeList");
+        list.innerHTML="";
+
+        snapshot.forEach(docSnap => {
+
+            const data = docSnap.data();
+            const exchangeId = docSnap.id;
+            const isOwner = currentUser.uid === data.userId;
+
+            list.innerHTML += `
+                <div class="exchange-card">
+                    <h3>${data.userName}</h3>
+                    <div class="badge">${data.level}</div>
+                    <p><strong>Teaches:</strong> ${data.teachSkill}</p>
+                    <p><strong>Wants:</strong> ${data.learnSkill}</p>
+                    <p>${data.description || ""}</p>
+
+                    ${
+    !isOwner 
+    ? `<button onclick="requestTrade('${exchangeId}','${data.userId}')">
+         Request Trade
+       </button>`
+    : `<button onclick="loadTradeRequests('${exchangeId}')">
+         View Requests
+       </button>`
+}
+
+                </div>
+            `;
+        });
+    });
+}
+
+
+
+
+function loadMyTradeRequests(){
+
+    const q = query(
+        collection(db,"tradeRequests"),
+        where("ownerId","==",currentUser.uid)
+    );
+
+    onSnapshot(q,(snapshot)=>{
+
+        const container = document.getElementById("tradeRequests");
+        container.innerHTML="";
+
+        snapshot.forEach(docSnap=>{
+            const data = docSnap.data();
+
+            container.innerHTML += `
+    <div class="exchange-card">
+        <h3>${data.requesterName}</h3>
+        <p>Status: ${data.status}</p>
+        <button onclick="window.location.href='trade-requests.html'">
+            Manage Request
+        </button>
+    </div>
+`;
+
+        });
+
+    });
+}
+
+</script>
+<div id="toast" class="toast hidden">
+  <div class="toast-icon">✓</div>
+  <div class="toast-text" id="toastMessage">Success</div>
+</div>
+
+
+
+</body>
+</html>

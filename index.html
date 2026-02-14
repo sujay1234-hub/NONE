@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkillSwap – Trade Skills. Not Money.</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif;}
+body{background:#0f172a;color:white;}
+
+/* Navbar */
+nav{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:20px 8%;
+}
+.logo{
+    font-size:24px;
+    font-weight:700;
+    background:linear-gradient(to right,#6366f1,#06b6d4);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+}
+nav ul{list-style:none;display:flex;gap:25px;align-items:center;}
+nav ul li a{text-decoration:none;color:white;}
+.nav-btn{
+    padding:8px 18px;
+    border-radius:20px;
+    background:linear-gradient(to right,#6366f1,#06b6d4);
+}
+
+/* User */
+.user-box{display:flex;align-items:center;gap:10px;}
+.user-box img{width:35px;height:35px;border-radius:50%;}
+
+/* Hero */
+.hero{text-align:center;padding:120px 20px;}
+.hero h1{font-size:60px;margin-bottom:20px;}
+.hero span{
+    background:linear-gradient(to right,#6366f1,#06b6d4);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+}
+.hero p{
+    font-size:18px;
+    color:#cbd5e1;
+    max-width:600px;
+    margin:auto;
+    margin-bottom:40px;
+}
+
+/* Buttons */
+.btn{
+    padding:15px 30px;
+    border-radius:50px;
+    text-decoration:none;
+    font-size:16px;
+    margin:10px;
+    display:inline-block;
+}
+.primary{background:linear-gradient(to right,#6366f1,#06b6d4);color:white;}
+.secondary{
+    background:rgba(255,255,255,0.05);
+    border:1px solid rgba(255,255,255,0.1);
+    color:white;
+}
+
+/* Sections */
+.section{
+    padding:80px 8%;
+    text-align:center;
+}
+.cards{
+    display:flex;
+    justify-content:center;
+    gap:30px;
+    flex-wrap:wrap;
+    margin-top:40px;
+}
+.card{
+    background:rgba(255,255,255,0.05);
+    padding:30px;
+    border-radius:20px;
+    width:280px;
+    transition:0.3s;
+}
+.card:hover{
+    transform:translateY(-5px);
+    background:rgba(255,255,255,0.08);
+}
+.card h3{margin-bottom:15px;}
+.card p{color:#cbd5e1;font-size:14px;}
+
+.quick-actions{display:none;}
+</style>
+</head>
+
+<body>
+
+<nav>
+    <div class="logo">SkillSwap</div>
+    <ul>
+        <li><a href="#">Explore</a></li>
+        <li><a href="#">Leaderboard</a></li>
+
+        <li id="loginLink">
+            <a href="login.html" class="nav-btn">Login</a>
+        </li>
+
+        <li class="user-box" id="userBox" style="display:none;">
+            <img id="userPhoto">
+            <span id="userName"></span>
+            <a href="#" onclick="logout()" class="nav-btn">Logout</a>
+        </li>
+    </ul>
+</nav>
+
+<section class="hero">
+    <h1>Trade Skills. <span>Not Money.</span></h1>
+    <p>
+        A student-powered marketplace where you exchange knowledge,
+        teach skills, or earn by helping peers.
+    </p>
+
+    <a id="mainBtn" href="login.html" class="btn primary">Get Started</a>
+    <a href="#" class="btn secondary">Explore Skills</a>
+</section>
+
+<!-- FEATURES -->
+<section id="coreFeatures" class="section" style="display:none;">
+    <h2>Core Features</h2>
+
+    <div class="cards">
+
+        <div class="card" onclick="window.location.href='skill-exchange.html'" style="cursor:pointer;">
+            <h3>🔁 Skill Exchange</h3>
+            <p>Teach Java, learn C++. Trade skills directly with other students.</p>
+        </div>
+
+        <div class="card" onclick="window.location.href='paid-help.html'" style="cursor:pointer;">
+            <h3>💰 Paid Help</h3>
+            <p>Offer paid tutoring. Example: Learn Java ₹300 per hour.</p>
+        </div>
+
+        <div class="card">
+            <h3>⭐ Reputation System</h3>
+            <p>Earn XP, badges and grow from Beginner → Expert.</p>
+        </div>
+
+        <div class="card">
+            <h3>🏆 Leaderboard</h3>
+            <p>Top helpers ranked based on rating and completed trades.</p>
+        </div>
+
+        <div class="card" onclick="window.location.href='chat.html'" style="cursor:pointer;">
+            <h3>💬 Real-Time Chat</h3>
+            <p>Secure chat powered by Firebase for instant communication.</p>
+        </div>
+
+    </div>
+</section>
+
+<section id="afterLoginFeatures" class="section quick-actions">
+    <h2>Your Dashboard</h2>
+    <div class="cards">
+        <div class="card">
+            <h3>🚀 Dashboard</h3>
+            <a href="dashboard.html" class="btn primary">Open</a>
+        </div>
+        <div class="card">
+            <h3>👤 Edit Profile</h3>
+            <a href="profile.html" class="btn primary">Open</a>
+        </div>
+    </div>
+</section>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } 
+from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCz52XxqRB2IKCxwqm5duKJsQ2uEMs8ans",
+  authDomain: "skillswapp-35e86.firebaseapp.com",
+  projectId: "skillswapp-35e86",
+  storageBucket: "skillswapp-35e86.appspot.com",
+  messagingSenderId: "668466292157",
+  appId: "1:668466292157:web:9be85414fc752b67779ed4"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+onAuthStateChanged(auth, (user) => {
+
+    if(user){
+
+        document.getElementById("loginLink").style.display = "none";
+        document.getElementById("userBox").style.display = "flex";
+
+        document.getElementById("userPhoto").src = user.photoURL || "";
+        document.getElementById("userName").innerText = user.displayName || "User";
+
+        document.getElementById("coreFeatures").style.display = "block";
+        document.getElementById("afterLoginFeatures").style.display = "block";
+
+        document.querySelector(".hero h1").innerHTML =
+          "Welcome back, <span>" + (user.displayName || "User") + "</span> 👋";
+
+        document.querySelector(".hero p").innerHTML =
+          "Ready to trade skills and grow your reputation today?";
+
+        const mainBtn = document.getElementById("mainBtn");
+        mainBtn.innerText = "Open Dashboard";
+        mainBtn.href = "dashboard.html";
+    }
+});
+
+window.logout = function(){
+    signOut(auth);
+    location.reload();
+};
+</script>
+
+</body>
+</html>

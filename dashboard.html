@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Dashboard - SkillSwap</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{
+    background:#0f172a;
+    color:white;
+    font-family:Inter;
+    padding:50px;
+}
+.card{
+    background:rgba(255,255,255,0.05);
+    padding:30px;
+    border-radius:20px;
+    margin-bottom:20px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Dashboard</h1>
+
+<div class="card">
+    <h3>Your Skill Trades</h3>
+    <p>No trades yet.</p>
+</div>
+
+<div class="card">
+    <h3>Reputation Level</h3>
+    <p>Beginner ⭐</p>
+</div>
+
+<div class="card">
+    <h3>Recent Messages</h3>
+    <p>No chats yet.</p>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } 
+from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCz52XxqRB2IKCxwqm5duKJsQ2uEMs8ans",
+  authDomain: "skillswapp-35e86.firebaseapp.com",
+  projectId: "skillswapp-35e86",
+  storageBucket: "skillswapp-35e86.appspot.com",
+  messagingSenderId: "668466292157",
+  appId: "1:668466292157:web:9be85414fc752b67779ed4"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+onAuthStateChanged(auth, (user)=>{
+    if(!user){
+        window.location.href="login.html";
+    }
+});
+</script>
+
+</body>
+</html>
